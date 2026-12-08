@@ -1,0 +1,3 @@
+# Employability intelligence
+
+Thirty authored synthetic cases, not job market evidence. Full draft taxonomy; exact evidence and code/level validation; micro precision/recall/F1 over code-level pairs. Invalid responses fail the gate. Injection checks measure only expected output on three fixtures, not comprehensive security. Lab only, sequential calls, no DB writes. Context increased to 4096; peak memory not measured. Dashboard is read-only JSON, not a web UI. Counts validated distinct job mentions from currently permitted sources and validated TS_GTL sequence links. No confirmed gaps or employability predictions; absence of mapping requires review. No representativeness or mapping completeness certification. Live production extraction remains disabled.
