@@ -1,0 +1,3 @@
+# Curriculum Gap Analysis V1
+Mission: Transform information into evidence, evidence into decisions, and decisions into organizational learning.
+Read-only comparison of validated market observations and programme-scoped curriculum mappings. Missing data is not a confirmed gap. Action suggestions are not decisions; no changes to official hours or curricula. Market selection is not programme-specific. A documented overlap is not proof of student mastery. No persistent decision register, outcome measurement or learning feedback loop yet. No actual curriculum or job data included. Synthetic tests only. Future modules should preserve evidence references, decision rationale, responsible reviewer, outcome and lessons learned.
