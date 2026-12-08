@@ -16,6 +16,9 @@ def register_source(db, name, base_url):
                           (name.strip(), checked_url(base_url))).lastrowid
 
 def import_job(db, source_id, url, title, description, city=None):
+    # Legacy fixtures are supported only in an isolated in-memory database.
+    if any(row[2] for row in db.execute("PRAGMA database_list")):
+        raise PermissionError("Persistent legacy import disabled")
     checked_url(url)
     if not title.strip() or not description.strip():
         raise ValueError("Title and original description required")
