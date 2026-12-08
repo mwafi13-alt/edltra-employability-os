@@ -1,0 +1,3 @@
+# Manual ingestion foundation
+
+No network requests, automated collection or real sources are enabled. Source registration defaults to denied. A human must review terms and record permission before ingestion; a dedicated approval interface is not yet implemented. Import accepts original text and exact source URL, checks registered hostname, computes SHA-256 and rejects exact URL or content duplicates. Potential duplicate reposts require manual review; fuzzy deduplication is not implemented. Preserve original text. All imported records start pending. No reviewer authorization or market eligibility filtering is implemented yet. Use isolated in-memory tests with fictional fixtures only. Run python3 -m unittest discover -s tests -v from the repository root.
