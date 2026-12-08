@@ -1,0 +1,160 @@
+"""Local single-operator research CLI. Real imports require separate local authorization."""
+import argparse,hashlib,json,os,sqlite3,stat
+from pathlib import Path
+from datetime import datetime,timezone
+from pipelines.database.connection import ROOT,connect
+from pipelines.database.market_migration import rehearse,validate_v2
+from pipelines.collection.source_qualification import registry,qualified
+from pipelines.collection.source_gateway import check
+from pipelines.collection.research_v2 import guarded_reports
+from pipelines.analysis.competency_taxonomy import load_taxonomy,validate_taxonomy
+from pipelines.extraction.rule_engine import propose
+from pipelines.collection.curriculum_import import check as check_curriculum
+from pipelines.analysis.curriculum_mapping import propose as map_curriculum,review as review_mapping
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+def private(path,directory=False):
+    s=path.lstat()
+    if s.st_uid!=os.getuid() or s.st_mode & 0o077 or not (stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode)):
+        raise PermissionError("Private owned path required")
+
+def initialize(db):
+    db.executescript((ROOT/"config/schema.sql").read_text())
+    rehearse(db)
+    taxonomy=load_taxonomy()
+    validate_taxonomy(taxonomy)
+    with db:
+        db.executemany("INSERT INTO skills(code,label,category) VALUES (?,?,?)",[(r["code"],r["label"],r["category"]) for r in taxonomy["skills"]])
+        # Audit events share the existing validation log, without changing V2 schema.
+    validate_v2(db)
+
+def event(db,kind,key,reason,decision="pending"):
+    db.execute("INSERT INTO validation_log(entity_type,entity_key,decision,reviewer_ref,reason) VALUES (?,?,?,?,?)",("job_ads",str(key),decision,"uid:"+str(os.getuid()),json.dumps({"operation":kind,"detail":reason},ensure_ascii=False)))
+
+def execute(db,command,data=None,authorized=False):
+    validate_v2(db)
+    d=data or {}
+    if command=="status":
+        return {"jobs":db.execute("SELECT count(*) FROM job_ads").fetchone()[0],"skills":db.execute("SELECT count(*) FROM skills").fetchone()[0],"market_data_authorized":authorized,"personal_data_authorized":False}
+    if command=="report":
+        return guarded_reports(db)
+    if command=="audit":
+        return db.execute("SELECT * FROM validation_log ORDER BY id").fetchall()
+    if command!="revoke" and not authorized:
+        raise PermissionError("Real data gate closed")
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if command=="approve":
+            source=d["source_id"]
+            if not qualified(source,"manual",d) or d["scope"]!="job_research" or registry()[source]["type"]!="jobs":
+                raise ValueError("Invalid permission")
+            db.execute("INSERT INTO sources(name,base_url,terms_reviewed_at,collection_allowed) VALUES (?,?,?,1) ON CONFLICT(name) DO UPDATE SET terms_reviewed_at=excluded.terms_reviewed_at,collection_allowed=1",(source,registry()[source]["url"],d["reviewed_on"]))
+            db.execute("INSERT INTO permission VALUES (?,'manual',?) ON CONFLICT(source_id,method) DO UPDATE SET record=excluded.record",(source,json.dumps(d)))
+            event(db,command,source,d)
+        elif command=="revoke":
+            source=d["source_id"]
+            db.execute("DELETE FROM permission WHERE source_id=? AND method='manual'",(source,))
+            db.execute("UPDATE sources SET collection_allowed=0 WHERE name=?",(source,))
+            event(db,command,source,d["reason"])
+        elif command=="import":
+            source=d["source_id"]
+            row=db.execute("SELECT id FROM sources WHERE name=?",(source,)).fetchone()
+            if not row or not check(db,db,row[0],source,d["url"],"job_research"):
+                raise PermissionError("Source denied")
+            if d.get("privacy_reviewed") is not True or not all(isinstance(d[k],str) and 0<len(d[k].strip())<=200000 for k in ("title","description")):
+                raise ValueError("Privacy review and text required")
+            digest=hashlib.sha256(d["description"].encode()).hexdigest()
+            if db.execute("SELECT 1 FROM job_ads WHERE original_url=? OR content_sha256=?",(d["url"],digest)).fetchone():
+                raise ValueError("Duplicate evidence")
+            jid=db.execute("INSERT INTO job_ads(source_id,original_url,title,description_original,city,collected_at,content_sha256) VALUES (?,?,?,?,?,?,?)",(row[0],d["url"],d["title"],d["description"],d.get("city"),now(),digest)).lastrowid
+            snapshot=db.execute("SELECT record FROM permission WHERE source_id=? AND method='manual'",(source,)).fetchone()[0]
+            db.execute("INSERT INTO ingestion_provenance VALUES (?,?,?,?)",(jid,source,snapshot,"uid:"+str(os.getuid())))
+            event(db,command,jid,"Privacy review attested")
+            return {"job_id":jid}
+        elif command in ("review","extract","skill-review"):
+            jid=d["job_id"]
+            row=db.execute("SELECT j.source_id,j.original_url,j.description_original,j.validation_status,p.source_id FROM job_ads j JOIN ingestion_provenance p ON p.job_id=j.id WHERE j.id=?",(jid,)).fetchone()
+            if not row or not check(db,db,row[0],row[4],row[1],"job_research"):
+                raise PermissionError("Evidence unavailable")
+            if command=="extract":
+                if row[3]!="validated":
+                    raise PermissionError("Review job first")
+                return propose(row[2],dict(db.execute("SELECT code,label FROM skills")))
+            decision=d["decision"]
+            if decision not in ("validated","rejected") or not d["reviewer"].strip() or not d["reason"].strip():
+                raise ValueError("Human review required")
+            if command=="review":
+                db.execute("UPDATE job_ads SET validation_status=? WHERE id=?",(decision,jid))
+            else:
+                if row[3]!="validated":
+                    raise PermissionError("Review job first")
+                candidates=propose(row[2],dict(db.execute("SELECT code,label FROM skills")))
+                match=next((r for r in candidates if (r["skill_code"],r["start"],r["end"])==(d["skill_code"],d["start"],d["end"])),None)
+                if match is None or d["level"] not in ("required","preferred","unknown"):
+                    raise ValueError("Invalid evidence span")
+                db.execute("INSERT INTO job_skills(job_id,skill_id,evidence_text,requirement_level,extraction_method,validation_status) VALUES (?,(SELECT id FROM skills WHERE code=?),?,?,'rule',?) ON CONFLICT(job_id,skill_id,evidence_text) DO UPDATE SET requirement_level=excluded.requirement_level,validation_status=excluded.validation_status",(jid,d["skill_code"],match["evidence_text"],d["level"],decision))
+            event(db,command,jid,d,decision)
+        elif command=="curriculum":
+            if d.get("verified") is not True:
+                raise PermissionError("Official curriculum verification required")
+            rows,totals=check_curriculum(d)
+            if db.execute("SELECT 1 FROM curriculum_units WHERE programme_code=?",(d["programme"],)).fetchone():
+                raise ValueError("Existing curriculum; no overwrite")
+            for year,code,title,source,items in rows:
+                uid=db.execute("INSERT INTO curriculum_units(programme_code,academic_year,unit_code,title,official_source) VALUES (?,?,?,?,?)",(d["programme"],year,code,title,source)).lastrowid
+                db.executemany("INSERT INTO curriculum_sequences(unit_id,sequence_code,title,official_hours) VALUES (?,?,?,?)",[(uid,*item) for item in items])
+            event(db,command,d["programme"],{"hours":totals,"source":d["official_source"]})
+        else:
+            raise ValueError("Unknown command")
+    return {"ok":True}
+
+def main():
+    os.umask(0o077)
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("command",choices=["init","status","approve","revoke","import","review","extract","skill-review","curriculum","report","audit","backup"])
+    p.add_argument("file",nargs="?",type=Path)
+    a=p.parse_args()
+    folder=ROOT/"data/database"
+    private(folder,True)
+    if folder.resolve()!=folder:
+        raise PermissionError("Symlink directory denied")
+    path=folder/"research-v2.sqlite3"
+    if a.command=="init":
+        fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+        os.close(fd)
+        db=connect(path)
+        try: initialize(db)
+        finally: db.close()
+        print("Initialized isolated research database")
+        return
+    private(path)
+    db=connect(path)
+    try:
+        if a.command=="backup":
+            validate_v2(db)
+            dest=ROOT/"backups"
+            private(dest,True)
+            if dest.resolve()!=dest: raise PermissionError("Symlink directory denied")
+            target=dest/("research-"+datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")+".sqlite3")
+            fd=os.open(target,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+            os.close(fd)
+            copy=connect(target)
+            try: db.backup(copy); validate_v2(copy)
+            finally: copy.close()
+            result={"backup":str(target)}
+        else:
+            data=None
+            if a.file:
+                private(a.file)
+                if not a.file.resolve().is_relative_to(ROOT/"config/private") or a.file.stat().st_size>2000000:
+                    raise PermissionError("Use private local JSON input")
+                data=json.loads(a.file.read_text())
+            # No activation mechanism shipped until explicit operational approval.
+            result=execute(db,a.command,data,authorized=False)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+    finally: db.close()
+
+if __name__=="__main__":
+    main()
