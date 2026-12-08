@@ -1,0 +1,3 @@
+# Local Ollama synthetic benchmark
+
+Fixed loopback lab endpoint 127.0.0.1:11435 and installed qwen3:4b-instruct-2507-q4_K_M only. Direct HTTP connection, no redirects, proxies, model downloads or external LLM calls. Explicit --run-synthetic-benchmark flag runs three fictional French fixtures sequentially, bounded context/output and keep_alive=0. This can load and unload the lab model and consume shared CPU/RAM. Run only when lab is idle and operator approves. No real data or DB writes. Unit tests mock HTTP. Exact skill-set match and literal evidence checks are smoke tests, not a representative accuracy benchmark; requirement-level correctness is not scored. Production extraction adapter, Arabic evaluation and model comparison remain pending.
