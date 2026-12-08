@@ -58,7 +58,7 @@ def review(db, sequence_id, skill_id, decision, reviewer, reason):
 
 def summary(db, programme="TS_GTL"):
     require_programme(programme)
-    sequences = db.execute("SELECT count(*) FROM curriculum_sequences s JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code=?").fetchone()[0]
+    sequences = db.execute("SELECT count(*) FROM curriculum_sequences s JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code=?",(programme,)).fetchone()[0]
     statuses = dict(db.execute("""SELECT m.validation_status,count(*) FROM curriculum_skills m JOIN curriculum_sequences s ON s.id=m.sequence_id JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code=? GROUP BY m.validation_status""",(programme,)))
     return {"sequences":sequences,"mapping_statuses":statuses,"status":"awaiting_curriculum" if not sequences else "review_required","employer_demand_inferred":False}
 
