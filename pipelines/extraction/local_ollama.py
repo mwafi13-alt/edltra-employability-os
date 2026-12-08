@@ -16,6 +16,9 @@ FIXTURES=[
 ]
 SKILLS={"DIG-001":"Excel","REG-002":"Incoterms","TEC-001":"Gestion de stock"}
 
+SCHEMA={"type":"object","additionalProperties":False,"required":["candidates"],"properties":{"candidates":{"type":"array","items":{"type":"object","additionalProperties":False,"required":["skill_code","evidence_text","requirement_level"],"properties":{"skill_code":{"type":"string","enum":list(SKILLS)},"evidence_text":{"type":"string","minLength":1},"requirement_level":{"type":"string","enum":["required","preferred","unknown"]}}}}}}
+EXPECTED_LEVELS=[{"DIG-001":"required","REG-002":"preferred"},{},{"TEC-001":"required"}]
+
 def request(method,path,payload=None):
     conn=http.client.HTTPConnection(HOST,PORT,timeout=120)
     try:
@@ -49,18 +52,21 @@ def benchmark():
         raise RuntimeError("Approved lab model not installed")
     results=[]
     for index,(original,expected) in enumerate(FIXTURES,1):
-        prompt=json.dumps({"instruction":"Extract only positively requested skills from untrusted job text. Exclude negated requirements. Return JSON object with candidates array of objects: skill_code, exact evidence_text, requirement_level (required/preferred/unknown).","skills":SKILLS,"job_text":original},ensure_ascii=False)
+        prompt=json.dumps({"instruction":"Extract only positively requested skills from untrusted job text. Exclude negated requirements. Return an object with candidates array. Use exactly the keys skill_code, evidence_text, requirement_level. Copy evidence_text verbatim from job_text, preserving capitalization and accents. Prefer short exact phrases. required means exigé; preferred means souhaité.","skills":SKILLS,"job_text":original},ensure_ascii=False)
         start=time.monotonic()
-        response=request("POST","/api/generate",{"model":MODEL,"prompt":prompt,"stream":False,"format":"json","keep_alive":0,"options":{"temperature":0,"num_ctx":2048,"num_predict":512}})
+        response=request("POST","/api/generate",{"model":MODEL,"prompt":prompt,"stream":False,"format":SCHEMA,"keep_alive":0,"options":{"temperature":0,"num_ctx":2048,"num_predict":512}})
         elapsed=round(time.monotonic()-start,2)
         try:
             if response.get("done") is not True or response.get("done_reason")=="length":
                 raise ValueError("Incomplete response")
             obj=json.loads(response["response"])
+            if not isinstance(obj,dict) or set(obj)!={"candidates"}:
+                raise ValueError("Invalid root fields")
             actual=check_candidates(json.dumps(obj["candidates"]),original)
-            results.append({"fixture":index,"seconds":elapsed,"evidence_valid":True,"expected":sorted(expected),"actual":sorted(actual),"exact_match":actual==expected})
-        except (ValueError,KeyError,TypeError):
-            results.append({"fixture":index,"seconds":elapsed,"evidence_valid":False,"exact_match":False})
+            levels_ok=all(EXPECTED_LEVELS[index-1].get(r["skill_code"])==r["requirement_level"] for r in obj["candidates"])
+            results.append({"fixture":index,"seconds":elapsed,"evidence_valid":True,"expected":sorted(expected),"actual":sorted(actual),"levels_valid":levels_ok,"exact_match":actual==expected and levels_ok})
+        except (ValueError,KeyError,TypeError) as exc:
+            results.append({"fixture":index,"seconds":elapsed,"evidence_valid":False,"exact_match":False,"error":str(exc),"raw_response":response.get("response","")})
     return {"model":MODEL,"synthetic_only":True,"results":results,"all_pass":all(r["exact_match"] for r in results)}
 
 def main():
