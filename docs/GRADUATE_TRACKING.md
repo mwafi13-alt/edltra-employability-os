@@ -1,0 +1,7 @@
+# Graduate tracking V1
+Synthetic-only cohort snapshots at 3, 6 and 12 months. Explicit roster denominator, one observation per member/checkpoint, no carry-forward, pending/rejected excluded from known outcomes. No real dates or cohort eligibility checks, persistent register, authenticated review, actual employment evidence, follow-up delivery, internship conversion, salary or alignment analysis. The 65% knowledge target is an internal adaptation of NACE guidance, not a publication authorization. Adapted career outcomes exclude not-seeking and unknown from denominator, count employment/self-employment/further education as positive; service and military categories are not separately modeled. Not NACE compliant and not WIOA quarter-based reporting. Upper bound assumes every unknown is employed; not a confidence interval. No causal attribution.
+Sources reviewed 2026-12-09:
+- NACE 2025 standards: https://www.naceweb.org/job-market/graduate-outcomes/first-destination/standards-and-protocols/
+- US DOL WIOA: https://www.dol.gov/agencies/eta/performance/performance-indicators
+- OECD Texas case: https://www.oecd.org/en/publications/labour-market-relevance-and-outcomes-of-higher-education-in-four-us-states_38361454-en/full-report/component-9.html
+Research first, evidence-based design, local adaptation, human governance, outcome measurement. Mission: Transform information into evidence, evidence into decisions, and decisions into organizational learning.
