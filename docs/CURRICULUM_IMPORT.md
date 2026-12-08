@@ -1,0 +1,5 @@
+# Curriculum import
+
+Local JSON only. Place a verified transcription in data/curriculum (ignored by Git). Required keys: programme (TS_GTL), official_source (document reference), expected_hours (object with string keys 1 and 2 and positive integer annual totals), units (array). Each unit has year (integer 1 or 2), code, title, sequences (array of code, title, hours as nonnegative integer). Use original titles and codes; if codes are absent, assign documented local identifiers.
+
+Run python3 -m pipelines.collection.curriculum_import data/curriculum/ts_gtl.json for dry-run. Only after human comparison with official source, add --apply-verified. This flag records operator intent, not authenticated approval. Annual totals are compared with supplied totals, not independently verified. Import is atomic and repeatable; conflicts and missing previously imported units/sequences fail closed. No official document or real curriculum is bundled. Tests use fictional fixtures. Fractional hours, stage classification, PDF/Excel extraction and formal provenance audit are not implemented.
