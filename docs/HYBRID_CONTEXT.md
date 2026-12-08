@@ -1,0 +1,3 @@
+# Hybrid context prototype
+
+Conservative clause-level screening and candidate-index classification contract. No automatic approval or database writes. Rules abstain on detected negation, suspicious instructions, background descriptions and mixed levels. These patterns are incomplete and not security boundaries; agreement with a model is not semantic proof. No live model adapter or independent quality benchmark is implemented here. Existing V1 benchmark remains failed; do not merge as a qualified AI engine.
