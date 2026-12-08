@@ -1,0 +1,41 @@
+{
+  "project_id": "edltra-employability-os",
+  "project_name": "E-DLTRA Employability OS",
+  "version": "0.1.0",
+  "environment": "development",
+  "pilot": {
+    "id": "TS_GTL",
+    "formation": "Technicien Spécialisé en Gestion de Transport et Logistique",
+    "duration_years": 2,
+    "internships_per_year": 1,
+    "internship_duration_months": 1
+  },
+  "research": {
+    "country": "Morocco",
+    "primary_market": [
+      "Kenitra",
+      "Atlantic Free Zone"
+    ],
+    "secondary_market": [
+      "Tanger",
+      "Rabat",
+      "Sale"
+    ],
+    "comparison_market": [
+      "Casablanca"
+    ],
+    "target_job_ads": 200,
+    "experience_min_years": 0,
+    "experience_max_years": 2,
+    "source_required": true,
+    "human_validation_required": true,
+    "synthetic_job_ads_allowed": false
+  },
+  "safety": {
+    "production_access": false,
+    "student_personal_data_allowed": false,
+    "external_llm_calls_allowed": false,
+    "automatic_collection_enabled": false,
+    "production_database_access": false
+  }
+}

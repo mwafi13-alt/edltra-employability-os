@@ -1,0 +1,75 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite3
+*.db
+data/raw_jobs/*
+data/processed_jobs/*
+data/employer_feedback/*
+data/exports/*
+logs/*
+backups/*
+
+# E-DLTRA SECURITY POLICY
+# Environment and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+id_rsa*
+id_ed25519*
+**/secrets/
+**/credentials/
+**/.ssh/
+*credentials*.json
+*secrets*.json
+
+# Python runtime
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+/data/database/
+
+# Restricted operational data
+/data/raw_jobs/
+/data/processed_jobs/
+/data/employer_feedback/
+/data/exports/
+/data/curriculum/
+/data/student_data/
+/data/personal_data/
+
+# Runtime outputs
+/logs/
+/backups/
+/reports/private/
+/reports/generated/
+*.log
+*.bak
+*.tmp
+
+# Local development configuration
+/config/local.json
+/config/local.*
+/config/private/
+.vscode/
+.idea/
+.DS_Store
