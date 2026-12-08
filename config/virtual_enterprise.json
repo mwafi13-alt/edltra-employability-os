@@ -1,0 +1,48 @@
+{
+  "name": "ATLAS INDUSTRIES",
+  "simulation": true,
+  "mission": "Transform information into evidence, evidence into decisions, and decisions into organizational learning.",
+  "departments": [
+    "supply_chain",
+    "customs",
+    "international_trade",
+    "business_intelligence",
+    "marketing",
+    "it"
+  ],
+  "missions": [
+    {
+      "code": "GTL-M01",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "supply_chain",
+      "role": "Assistant logistique",
+      "title": "Contrôler un inventaire simulé",
+      "scenario": "Comparer un stock théorique fictif avec un relevé physique simulé et expliquer les écarts.",
+      "hours": 4,
+      "deliverables": [
+        "Tableau des écarts",
+        "Rapport de contrôle"
+      ],
+      "rubric": [
+        {
+          "skill": "TEC-002",
+          "deliverable": "Tableau des écarts",
+          "criterion": "Identifier et documenter les écarts de quantité.",
+          "target_level": 2
+        },
+        {
+          "skill": "DIG-001",
+          "deliverable": "Tableau des écarts",
+          "criterion": "Calculer correctement les écarts dans un tableur.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    }
+  ]
+}
