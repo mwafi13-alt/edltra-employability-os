@@ -1,0 +1,3 @@
+# Company intelligence V1
+
+Explicit open_local initializes an ignored separate SQLite store. Company identity uses normalized name and city, not legal registration identifiers; collisions require operator review. Signals require operator-asserted current manual source permission and remain pending. Permission scope is not semantically checked and permission records are not persisted in this store. Company review is logged but does not validate signals. Opportunities are unconfirmed proposals, not actual vacancies, agreements or training demand. No network, real company data, production integration, personal contacts, signal review workflow, persistent permission integration, CLI or graphical dashboard. API functions are tested with synthetic in-memory fixtures.
