@@ -65,3 +65,11 @@ Inspect the actual state before attempting recovery.
 Production changes, external integrations,
 new dependencies, data publication, automated collection
 and processing of student personal data.
+
+## Intelligence OS Mission
+
+Transform information into evidence, evidence into decisions, and decisions into organizational learning.
+
+Learn from proven models. Adapt to local reality. Validate with evidence. Improve through experience.
+
+Research existing institutional practices using primary sources and independent evaluations. Record source, date, limitations and local adaptation. Distinguish documented practice from demonstrated effectiveness. Prefer rule-first, AI-optional, human-verified workflows. Measure outcomes with explicit denominators and missingness. Preserve decisions, actions, outcomes and lessons. Synthetic tests never establish operational readiness. Do not claim US standards compliance from adapted metrics. No new isolated prototypes without an identified operational need.
