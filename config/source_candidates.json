@@ -1,0 +1,75 @@
+{
+  "status": "unqualified",
+  "sources": [
+    {
+      "id": "ANAPEC",
+      "type": "jobs",
+      "url": "https://www.anapec.org/"
+    },
+    {
+      "id": "ESCO",
+      "type": "reference",
+      "url": "https://esco.ec.europa.eu/"
+    },
+    {
+      "id": "HCP",
+      "type": "official",
+      "url": "https://www.hcp.ma/"
+    },
+    {
+      "id": "MAROC",
+      "type": "strategy",
+      "url": "https://www.maroc.ma/"
+    },
+    {
+      "id": "INDUSTRIE",
+      "type": "strategy",
+      "url": "https://www.mcinet.gov.ma/"
+    },
+    {
+      "id": "DIGITAL",
+      "type": "strategy",
+      "url": "https://www.mmsp.gov.ma/"
+    },
+    {
+      "id": "CRI_RSK",
+      "type": "regional",
+      "url": "https://www.rabatinvest.ma/"
+    },
+    {
+      "id": "AMDL",
+      "type": "official",
+      "url": "https://www.amdl.gov.ma/"
+    },
+    {
+      "id": "LE_MATIN",
+      "type": "press",
+      "url": "https://lematin.ma/"
+    },
+    {
+      "id": "ECONOMISTE",
+      "type": "press",
+      "url": "https://www.leconomiste.com/"
+    },
+    {
+      "id": "MEDIAS24",
+      "type": "press",
+      "url": "https://medias24.com/"
+    },
+    {
+      "id": "HESPRESS",
+      "type": "press",
+      "url": "https://www.hespress.com/"
+    },
+    {
+      "id": "REKRUTE",
+      "type": "jobs",
+      "url": "https://www.rekrute.com/"
+    },
+    {
+      "id": "EMPLOI",
+      "type": "jobs",
+      "url": "https://www.emploi.ma/"
+    }
+  ]
+}
