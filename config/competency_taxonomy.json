@@ -1,0 +1,188 @@
+{
+  "version": "0.1.0",
+  "programme": "TS_GTL",
+  "status": "draft",
+  "provenance": "Pedagogical proposal; not employer-validated",
+  "skills": [
+    {
+      "code": "TEC-001",
+      "label": "Gestion de stock",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-002",
+      "label": "Inventaire",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-003",
+      "label": "Réception de marchandises",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-004",
+      "label": "Préparation de commandes",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-005",
+      "label": "Expédition",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-006",
+      "label": "Approvisionnement",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-007",
+      "label": "Transport international",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-008",
+      "label": "Planification des tournées",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-009",
+      "label": "Gestion des plateformes logistiques",
+      "category": "technical"
+    },
+    {
+      "code": "TEC-010",
+      "label": "Gestion de production",
+      "category": "technical"
+    },
+    {
+      "code": "DIG-001",
+      "label": "Excel",
+      "category": "digital"
+    },
+    {
+      "code": "DIG-002",
+      "label": "ERP",
+      "category": "digital"
+    },
+    {
+      "code": "DIG-003",
+      "label": "WMS",
+      "category": "digital"
+    },
+    {
+      "code": "DIG-004",
+      "label": "TMS",
+      "category": "digital"
+    },
+    {
+      "code": "DIG-005",
+      "label": "Messagerie professionnelle",
+      "category": "digital"
+    },
+    {
+      "code": "DIG-006",
+      "label": "Gestion de données",
+      "category": "digital"
+    },
+    {
+      "code": "LNG-001",
+      "label": "Français professionnel",
+      "category": "language"
+    },
+    {
+      "code": "LNG-002",
+      "label": "Anglais professionnel",
+      "category": "language"
+    },
+    {
+      "code": "LNG-003",
+      "label": "Rédaction professionnelle",
+      "category": "language"
+    },
+    {
+      "code": "SFT-001",
+      "label": "Rigueur",
+      "category": "soft_skill"
+    },
+    {
+      "code": "SFT-002",
+      "label": "Autonomie",
+      "category": "soft_skill"
+    },
+    {
+      "code": "SFT-003",
+      "label": "Travail en équipe",
+      "category": "soft_skill"
+    },
+    {
+      "code": "SFT-004",
+      "label": "Communication",
+      "category": "soft_skill"
+    },
+    {
+      "code": "SFT-005",
+      "label": "Résolution de problèmes",
+      "category": "soft_skill"
+    },
+    {
+      "code": "REG-001",
+      "label": "Procédures douanières",
+      "category": "regulatory"
+    },
+    {
+      "code": "REG-002",
+      "label": "Incoterms",
+      "category": "regulatory"
+    },
+    {
+      "code": "REG-003",
+      "label": "Réglementation du transport",
+      "category": "regulatory"
+    },
+    {
+      "code": "REG-004",
+      "label": "Qualité et sécurité",
+      "category": "regulatory"
+    },
+    {
+      "code": "REG-005",
+      "label": "Assurance transport",
+      "category": "regulatory"
+    },
+    {
+      "code": "REG-006",
+      "label": "Réglementation des changes",
+      "category": "regulatory"
+    },
+    {
+      "code": "MGT-001",
+      "label": "Calcul des coûts",
+      "category": "management"
+    },
+    {
+      "code": "MGT-002",
+      "label": "Indicateurs de performance",
+      "category": "management"
+    },
+    {
+      "code": "MGT-003",
+      "label": "Planification",
+      "category": "management"
+    },
+    {
+      "code": "MGT-004",
+      "label": "Gestion des fournisseurs",
+      "category": "management"
+    },
+    {
+      "code": "MGT-005",
+      "label": "Comptabilité",
+      "category": "management"
+    },
+    {
+      "code": "MGT-006",
+      "label": "Contrôle de gestion",
+      "category": "management"
+    }
+  ]
+}
