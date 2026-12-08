@@ -1,0 +1,3 @@
+# Morocco occupational reference
+
+Offline normalized REM/REC document validation and programme mapping proposals. Every activity and competency requires a page reference. Document SHA256 is supplied by the operator, not verified against bytes by this module. Publisher, URL and evidence are not authenticated. No persistence, PDF parser, source permission integration, real document import or approved mapping is implemented. The operator must establish official provenance and reuse permission before preparing real data. Keep documents and normalized data under ignored data/database or config/private. Synthetic tests are not Moroccan occupational evidence. ESCO remains deferred.
