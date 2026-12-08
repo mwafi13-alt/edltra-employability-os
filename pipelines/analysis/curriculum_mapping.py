@@ -4,13 +4,15 @@ import json
 from pathlib import Path
 from pipelines.database.connection import ROOT, connect
 from pipelines.database.validate import validate
+from pipelines.analysis.programme_registry import require_programme
 
 def required(value):
     if not isinstance(value,str) or not value.strip():
         raise ValueError("Nonempty text required")
     return value.strip()
 
-def propose(db, rows):
+def propose(db, rows, programme="TS_GTL"):
+    require_programme(programme)
     if not isinstance(rows,list) or not rows:
         raise ValueError("Expected nonempty mapping array")
     if db.in_transaction:
@@ -25,8 +27,8 @@ def propose(db, rows):
             unit,seq,skill,evidence = (required(row[k]) for k in ("unit_code","sequence_code","skill_code","evidence_text"))
             target = db.execute("""SELECT s.id,s.title,k.id FROM curriculum_sequences s
                 JOIN curriculum_units u ON u.id=s.unit_id CROSS JOIN skills k
-                WHERE u.programme_code='TS_GTL' AND u.academic_year=? AND u.unit_code=?
-                AND s.sequence_code=? AND k.code=?""",(year,unit,seq,skill)).fetchone()
+                WHERE u.programme_code=? AND u.academic_year=? AND u.unit_code=?
+                AND s.sequence_code=? AND k.code=?""",(programme,year,unit,seq,skill)).fetchone()
             if target is None:
                 raise ValueError("Unknown sequence or competency")
             sid,title,kid = target
@@ -54,13 +56,15 @@ def review(db, sequence_id, skill_id, decision, reviewer, reason):
             raise ValueError("Unknown mapping")
         db.execute("INSERT INTO validation_log(entity_type,entity_key,decision,reviewer_ref,reason) VALUES ('curriculum_skills',?,?,?,?)",(f"{sequence_id}:{skill_id}",decision,reviewer,reason))
 
-def summary(db):
-    sequences = db.execute("SELECT count(*) FROM curriculum_sequences s JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code='TS_GTL'").fetchone()[0]
-    statuses = dict(db.execute("""SELECT m.validation_status,count(*) FROM curriculum_skills m JOIN curriculum_sequences s ON s.id=m.sequence_id JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code='TS_GTL' GROUP BY m.validation_status"""))
+def summary(db, programme="TS_GTL"):
+    require_programme(programme)
+    sequences = db.execute("SELECT count(*) FROM curriculum_sequences s JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code=?",(programme,)).fetchone()[0]
+    statuses = dict(db.execute("""SELECT m.validation_status,count(*) FROM curriculum_skills m JOIN curriculum_sequences s ON s.id=m.sequence_id JOIN curriculum_units u ON u.id=s.unit_id WHERE u.programme_code=? GROUP BY m.validation_status""",(programme,)))
     return {"sequences":sequences,"mapping_statuses":statuses,"status":"awaiting_curriculum" if not sequences else "review_required","employer_demand_inferred":False}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--programme",default="TS_GTL")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("summary")
     a=sub.add_parser("propose"); a.add_argument("file",type=Path)
@@ -71,13 +75,13 @@ def main():
         validate(db)
         if args.command=="summary":
             db.execute("PRAGMA query_only=ON")
-            result=summary(db)
+            result=summary(db,args.programme)
         elif args.command=="propose":
             folder=ROOT/"data/curriculum"
             path=args.file.resolve()
             if folder.resolve()!=folder or not path.is_relative_to(folder):
                 raise ValueError("Use local curriculum directory")
-            result=propose(db,json.loads(path.read_text(encoding="utf-8")))
+            result=propose(db,json.loads(path.read_text(encoding="utf-8")),args.programme)
         else:
             review(db,args.sequence_id,args.skill_id,args.decision,args.reviewer,args.reason)
             result=summary(db)

@@ -1,0 +1,3 @@
+# Multi-programme foundation
+
+Local registry: config/private/programmes.json (ignored). Shape: {"programmes":[{"code":"DEMO_A","title":"Fictional programme","duration_years":2}]}. No institutional curriculum or source PDF is included. Existing TS_GTL remains backward compatible. Curriculum import and mapping accept registered programme codes; existing schema already stores programme_code. No migration. Registry is operator-maintained, not an authorization boundary. Review by sequence ID remains unchanged. Taxonomy, extraction, assessment and pending dashboard still require later programme-aware work. No real data import is authorized by this change.
