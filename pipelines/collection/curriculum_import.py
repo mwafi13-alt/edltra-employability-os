@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from pipelines.database.connection import connect, ROOT
 from pipelines.database.validate import validate
+from pipelines.analysis.programme_registry import require_programme
 
 def nonempty(value):
     if not isinstance(value,str) or not value.strip():
@@ -11,8 +12,7 @@ def nonempty(value):
     return value.strip()
 
 def check(data):
-    if data.get("programme") != "TS_GTL":
-        raise ValueError("Unexpected programme")
+    require_programme(data.get("programme"))
     source = nonempty(data["official_source"])
     units = data["units"]
     if not isinstance(units,list) or not units:
@@ -52,19 +52,20 @@ def import_curriculum(db,data,verified=False):
     if verified is not True:
         raise PermissionError("Operator verification required")
     rows,totals = check(data)
+    programme = data["programme"]
     if db.in_transaction:
         raise RuntimeError("Import requires independent transaction")
     validate(db)
     inserted = 0
     with db:
         db.execute("BEGIN IMMEDIATE")
-        existing_keys = set(db.execute("SELECT academic_year,unit_code FROM curriculum_units WHERE programme_code='TS_GTL'"))
+        existing_keys = set(db.execute("SELECT academic_year,unit_code FROM curriculum_units WHERE programme_code=?",(programme,)))
         if existing_keys - {(r[0],r[1]) for r in rows}:
             raise ValueError("Existing units absent from input")
         for year,code,title,source,items in rows:
-            row = db.execute("SELECT id,title,official_source FROM curriculum_units WHERE programme_code='TS_GTL' AND academic_year=? AND unit_code=?",(year,code)).fetchone()
+            row = db.execute("SELECT id,title,official_source FROM curriculum_units WHERE programme_code=? AND academic_year=? AND unit_code=?",(programme,year,code)).fetchone()
             if row is None:
-                uid = db.execute("INSERT INTO curriculum_units(programme_code,academic_year,unit_code,title,official_source) VALUES ('TS_GTL',?,?,?,?)",(year,code,title,source)).lastrowid
+                uid = db.execute("INSERT INTO curriculum_units(programme_code,academic_year,unit_code,title,official_source) VALUES (?,?,?,?,?)",(programme,year,code,title,source)).lastrowid
             else:
                 uid = row[0]
                 if row[1:] != (title,source):
