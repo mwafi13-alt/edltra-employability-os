@@ -33,6 +33,10 @@ def event(db,kind,key,reason,decision="pending"):
 
 def execute(db,command,data=None,authorized=False):
     validate_v2(db)
+    if db.in_transaction:
+        raise RuntimeError("Existing transaction denied")
+    if data is not None and not isinstance(data,dict):
+        raise ValueError("JSON object required")
     d=data or {}
     if command=="status":
         return {"jobs":db.execute("SELECT count(*) FROM job_ads").fetchone()[0],"skills":db.execute("SELECT count(*) FROM skills").fetchone()[0],"market_data_authorized":authorized,"personal_data_authorized":False}
@@ -40,7 +44,7 @@ def execute(db,command,data=None,authorized=False):
         return guarded_reports(db)
     if command=="audit":
         return db.execute("SELECT * FROM validation_log ORDER BY id").fetchall()
-    if command!="revoke" and not authorized:
+    if command!="revoke" and authorized is not True:
         raise PermissionError("Real data gate closed")
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -93,7 +97,12 @@ def execute(db,command,data=None,authorized=False):
                 if match is None or d["level"] not in ("required","preferred","unknown"):
                     raise ValueError("Invalid evidence span")
                 db.execute("INSERT INTO job_skills(job_id,skill_id,evidence_text,requirement_level,extraction_method,validation_status) VALUES (?,(SELECT id FROM skills WHERE code=?),?,?,'rule',?) ON CONFLICT(job_id,skill_id,evidence_text) DO UPDATE SET requirement_level=excluded.requirement_level,validation_status=excluded.validation_status",(jid,d["skill_code"],match["evidence_text"],d["level"],decision))
-            event(db,command,jid,d,decision)
+            key=jid
+            entity="job_ads"
+            if command=="skill-review":
+                entity="job_skills"
+                key=db.execute("SELECT j.id FROM job_skills j JOIN skills s ON s.id=j.skill_id WHERE j.job_id=? AND s.code=? AND j.evidence_text=?",(jid,d["skill_code"],match["evidence_text"])).fetchone()[0]
+            db.execute("INSERT INTO validation_log(entity_type,entity_key,decision,reviewer_ref,reason) VALUES (?,?,?,?,?)",(entity,str(key),decision,d["reviewer"],d["reason"]))
         elif command=="curriculum":
             if d.get("verified") is not True:
                 raise PermissionError("Official curriculum verification required")
@@ -150,6 +159,8 @@ def main():
     if folder.resolve()!=folder:
         raise PermissionError("Symlink directory denied")
     path=folder/"research-v2.sqlite3"
+    if a.command in ("init","status","report","audit","backup") and a.file is not None:
+        p.error("Unexpected input file")
     if a.command=="init":
         fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
         os.close(fd)
@@ -197,6 +208,7 @@ def main():
         else:
             data=None
             if a.file:
+                private(ROOT/"config/private",True)
                 private(a.file)
                 if not a.file.resolve().is_relative_to(ROOT/"config/private") or a.file.stat().st_size>2000000:
                     raise PermissionError("Use private local JSON input")
