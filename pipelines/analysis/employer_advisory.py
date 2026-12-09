@@ -1,5 +1,6 @@
 """Advisory workflow rehearsal; no real company or personal data authorization."""
 import json
+import re
 from pipelines.collection import company_intelligence as companies
 from pipelines.analysis import hr_validation as hr
 from pipelines.analysis.programme_registry import require_programme
@@ -16,6 +17,15 @@ def initialize(db):
       stage TEXT NOT NULL, payload TEXT NOT NULL, actor TEXT NOT NULL,
       recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY(cycle,seq));
+    CREATE TABLE IF NOT EXISTS advisory_meeting(
+      ref TEXT PRIMARY KEY, programme TEXT NOT NULL, agenda TEXT NOT NULL,
+      minutes_ref TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS advisory_evidence(
+      cycle TEXT PRIMARY KEY, snapshot TEXT NOT NULL);
+    CREATE TRIGGER IF NOT EXISTS advisory_evidence_no_update BEFORE UPDATE ON advisory_evidence
+    BEGIN SELECT RAISE(ABORT,'Append only'); END;
+    CREATE TRIGGER IF NOT EXISTS advisory_evidence_no_delete BEFORE DELETE ON advisory_evidence
+    BEGIN SELECT RAISE(ABORT,'Append only'); END;
     CREATE TRIGGER IF NOT EXISTS advisory_no_update BEFORE UPDATE ON advisory_event
     BEGIN SELECT RAISE(ABORT,'Append only'); END;
     CREATE TRIGGER IF NOT EXISTS advisory_no_delete BEFORE DELETE ON advisory_event
@@ -24,9 +34,16 @@ def initialize(db):
 
 def demo(value):
     value=hr.nonblank(value)
-    if not value.startswith("DEMO-"):
+    if not re.fullmatch(r"DEMO-[A-Z0-9_-]{1,100}",value):
         raise PermissionError("Synthetic reference required")
     return value
+
+def meeting(db,ref,programme,agenda,minutes_ref):
+    if db.in_transaction or any(r[2] for r in db.execute("PRAGMA database_list")):
+        raise PermissionError("Disposable memory only")
+    require_programme(programme)
+    with db:
+        db.execute("INSERT INTO advisory_meeting VALUES (?,?,?,?)",(demo(ref),programme,hr.nonblank(agenda),demo(minutes_ref)))
 
 def append(db,feedback_db,cycle,stage,actor,data):
     if db.in_transaction or feedback_db.in_transaction or any(r[2] for conn in (db,feedback_db) for r in conn.execute("PRAGMA database_list")):
@@ -54,6 +71,8 @@ def append(db,feedback_db,cycle,stage,actor,data):
         if stage=="recommendation":
             require_programme(data["programme"])
             demo(data["meeting_ref"])
+            if not db.execute("SELECT 1 FROM advisory_meeting WHERE ref=? AND programme=?",(data["meeting_ref"],data["programme"])).fetchone():
+                raise ValueError("Recorded meeting required")
             row=db.execute("SELECT name,status FROM company WHERE id=?",(data["company_id"],)).fetchone()
             feedback=feedback_db.execute("SELECT payload,status FROM feedback WHERE id=?",(data["feedback_id"],)).fetchone()
             if not row or row[1]!="validated" or not feedback or feedback[1]!="validated":
@@ -64,6 +83,14 @@ def append(db,feedback_db,cycle,stage,actor,data):
                 raise ValueError("Company/programme mismatch")
             demo(record["evidence_ref"])
             demo(record["permission_ref"])
+            db.execute("INSERT INTO advisory_evidence VALUES (?,?)",(cycle,json.dumps(record,sort_keys=True)))
+        if stage in ("decision","action"):
+            rec=json.loads(history[0][1])
+            company=db.execute("SELECT status FROM company WHERE id=?",(rec["company_id"],)).fetchone()
+            feedback=feedback_db.execute("SELECT payload,status FROM feedback WHERE id=?",(rec["feedback_id"],)).fetchone()
+            snapshot=db.execute("SELECT snapshot FROM advisory_evidence WHERE cycle=?",(cycle,)).fetchone()
+            if company!=("validated",) or not feedback or feedback[1]!="validated" or not snapshot or json.loads(snapshot[0])!=json.loads(feedback[0]):
+                raise PermissionError("Evidence no longer validated")
         if stage=="decision":
             if actor==history[0][2] or data["decision"] not in ("approved","rejected"):
                 raise ValueError("Separate decision actor required")
