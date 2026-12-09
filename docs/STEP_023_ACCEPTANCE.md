@@ -1,0 +1,5 @@
+# STEP 023 — synthetic workflow acceptance
+
+2026-12-09, dscenter, tested commit e75808606315c0e0979ee39414f851112cfa16b0. User terminal evidence: 209 tests passed in 0.262s, six advisory tests passed in 0.009s, three synthetic benchmark groups all precision/recall/F1 1.0. No real company or personal data, activation or production changes.
+
+Accepted scope: in-memory recommendation, decision, action, outcome and lesson; validated company and HR feedback linkage, mismatch denial, stage ordering, separate actor references, rejected action denial, failed target preservation and ordinary delete denial. Not operational acceptance. Persistent storage, meeting management, authenticated roles, stable cross-register identity, revalidation of company status, measurement plans, evidence snapshots and actual permission verification remain outstanding. US institutional references previously presented in chat were not independently retrieved in that session; verification remains outstanding. Branch not merged.
