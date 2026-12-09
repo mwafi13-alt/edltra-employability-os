@@ -14,6 +14,7 @@ class AdvisoryTests(unittest.TestCase):
         self.cid=c.register(self.db,"DEMO-COMPANY","Demo","Demo")
         c.review_company(self.db,self.cid,"validated","DEMO-R","Demo")
         self.fid=hr.submit(self.hr,dict(company_ref="DEMO-COMPANY",programme="TS_GTL",kind="competency",subject_ref="DIG-001",statement="Demo Excel",evidence_ref="DEMO-E",permission_ref="DEMO-P"))
+        a.meeting(self.db,"DEMO-M","TS_GTL","Demo agenda","DEMO-MINUTES")
         self.rec=dict(company_id=self.cid,feedback_id=self.fid,programme="TS_GTL",meeting_ref="DEMO-M",proposal="Demo practice")
     def step(self,stage,data,actor="DEMO-A"):
         a.append(self.db,self.hr,"DEMO-CYCLE",stage,actor,data)
@@ -53,3 +54,13 @@ class AdvisoryTests(unittest.TestCase):
         c.review_company(self.db,other,"validated","DEMO-R","Demo")
         with self.assertRaises(ValueError):
             self.step("recommendation",dict(self.rec,company_id=other))
+
+    def test_missing_meeting(self):
+        hr.review(self.hr,self.fid,"validated","DEMO-R","Demo")
+        with self.assertRaises(ValueError):
+            self.step("recommendation",dict(self.rec,meeting_ref="DEMO-MISSING"))
+    def test_revoked_company(self):
+        self.recommend()
+        c.review_company(self.db,self.cid,"rejected","DEMO-R","Demo")
+        with self.assertRaises(PermissionError):
+            self.step("decision",dict(decision="approved",reason="Demo"),"DEMO-D")
