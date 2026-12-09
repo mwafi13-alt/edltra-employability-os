@@ -40,3 +40,44 @@ class CareerIntegrationTests(unittest.TestCase):
         cid=co.register(self.legacy,"DEMO-COMPANY","DEMO-OTHER","DEMO-SECTOR")
         self.args["companies"].append(("DEMO-C2","DEMO-LEGACY","DEMO-C"+str(cid)))
         with self.assertRaises(ValueError): migrate(self.legacy,self.hr,**self.args)
+    def offer_fixture(self):
+        from pipelines.analysis import opportunity_management as o
+        o.initialize(self.legacy)
+        cid=self.legacy.execute("SELECT id FROM company").fetchone()[0]
+        fid=self.hr.execute("SELECT id FROM feedback").fetchone()[0]
+        o.register(self.legacy,self.hr,"DEMO-O",cid,fid,"TS_GTL","internship",1)
+        o.reserve(self.legacy,self.hr,"DEMO-O","DEMO-1","DEMO-R")
+        return cid
+    def test_offer_preserved(self):
+        self.offer_fixture()
+        db=migrate(self.legacy,self.hr,**self.args)
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute("SELECT capacity,eligible FROM integrated_offer").fetchall(),[(1,1)])
+        self.assertEqual(db.execute("SELECT enrollment FROM integrated_reservation").fetchall(),[("DEMO-EN",)])
+    def test_revoked_offer_preserved(self):
+        cid=self.offer_fixture()
+        co.review_company(self.legacy,cid,"rejected","DEMO-R","DEMO-REASON")
+        db=migrate(self.legacy,self.hr,**self.args)
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute("SELECT status FROM legacy_company").fetchone(),("rejected",))
+        self.assertEqual(db.execute("SELECT eligible FROM integrated_offer").fetchone(),(0,))
+        self.assertEqual(db.execute("SELECT count(*) FROM integrated_reservation").fetchone(),(1,))
+    def test_overbooking(self):
+        self.offer_fixture()
+        self.args["students"].append(("DEMO-2","DEMO-ERP","DEMO-S2"))
+        self.args["enrollments"].append(("DEMO-EN2","DEMO-2"))
+        with self.legacy:
+            self.legacy.execute("INSERT INTO career_reservation VALUES ('DEMO-O','DEMO-2','DEMO-R')")
+        with self.assertRaises(ValueError): migrate(self.legacy,self.hr,**self.args)
+    def test_signal_and_proposal(self):
+        from datetime import date
+        cid=self.legacy.execute("SELECT id FROM company").fetchone()[0]
+        today=date.today().isoformat()
+        obs=dict(source_id="LE_MATIN",url="https://lematin.ma/synthetic",published_on="2026-01-01",kind="investment_announcement",geography="DEMO-CITY",sector="DEMO-SECTOR",summary="DEMO-SUMMARY",reference="DEMO-REF")
+        permission=dict(source_id="LE_MATIN",method="manual",decision="approved",reviewer="synthetic",permission_reference="synthetic",license="synthetic",scope="synthetic",reviewed_on=today,expires_on=today)
+        sid=co.record_signal(self.legacy,cid,obs,permission)
+        co.propose(self.legacy,cid,sid,"TS_GTL","internship","DEMO-REASON")
+        db=migrate(self.legacy,self.hr,**self.args)
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute("SELECT observation FROM integrated_signal").fetchall(),self.legacy.execute("SELECT observation FROM signal").fetchall())
+        self.assertEqual(db.execute("SELECT signal_id FROM integrated_proposal").fetchone(),(sid,))
