@@ -26,10 +26,18 @@ def initialize(db):
     validate_taxonomy(taxonomy)
     with db:
         db.executemany("INSERT INTO skills(code,label,category) VALUES (?,?,?)",[(r["code"],r["label"],r["category"]) for r in taxonomy["skills"]])
+    install_audit(db)
     validate_v2(db)
 
+def install_audit(db):
+    # Optional operational extension, validated by the v2 validator.
+    with db:
+        db.execute("CREATE TABLE IF NOT EXISTS operational_audit(id INTEGER PRIMARY KEY,operation TEXT NOT NULL,entity_ref TEXT NOT NULL,actor TEXT NOT NULL,detail TEXT NOT NULL,recorded_at TEXT NOT NULL) STRICT")
+        db.execute("CREATE TRIGGER IF NOT EXISTS operational_audit_no_update BEFORE UPDATE ON operational_audit BEGIN SELECT RAISE(ABORT,'Append only'); END")
+        db.execute("CREATE TRIGGER IF NOT EXISTS operational_audit_no_delete BEFORE DELETE ON operational_audit BEGIN SELECT RAISE(ABORT,'Append only'); END")
+
 def event(db,kind,key,reason,decision="pending"):
-    db.execute("INSERT INTO validation_log(entity_type,entity_key,decision,reviewer_ref,reason) VALUES (?,?,?,?,?)",("job_ads",str(key),decision,"uid:"+str(os.getuid()),json.dumps({"operation":kind,"detail":reason},ensure_ascii=False)))
+    db.execute("INSERT INTO operational_audit(operation,entity_ref,actor,detail,recorded_at) VALUES (?,?,?,?,?)",(kind,str(key),"uid:"+str(os.getuid()),json.dumps(reason,ensure_ascii=False),now()))
 
 def execute(db,command,data=None,authorized=False):
     validate_v2(db)
@@ -43,9 +51,11 @@ def execute(db,command,data=None,authorized=False):
     if command=="report":
         return guarded_reports(db)
     if command=="audit":
-        return db.execute("SELECT * FROM validation_log ORDER BY id").fetchall()
+        return db.execute("SELECT * FROM operational_audit ORDER BY id").fetchall()+db.execute("SELECT * FROM validation_log ORDER BY id").fetchall()
     if command!="revoke" and authorized is not True:
         raise PermissionError("Real data gate closed")
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='operational_audit'").fetchone():
+        raise RuntimeError("Operational audit extension required")
     with db:
         db.execute("BEGIN IMMEDIATE")
         if command=="approve":
@@ -59,6 +69,8 @@ def execute(db,command,data=None,authorized=False):
             source=d["source_id"]
             db.execute("DELETE FROM permission WHERE source_id=? AND method='manual'",(source,))
             db.execute("UPDATE sources SET collection_allowed=0 WHERE name=?",(source,))
+            if not isinstance(d["reason"],str) or not d["reason"].strip():
+                raise ValueError("Revocation reason required")
             event(db,command,source,d["reason"])
         elif command=="import":
             source=d["source_id"]
@@ -103,6 +115,7 @@ def execute(db,command,data=None,authorized=False):
                 entity="job_skills"
                 key=db.execute("SELECT j.id FROM job_skills j JOIN skills s ON s.id=j.skill_id WHERE j.job_id=? AND s.code=? AND j.evidence_text=?",(jid,d["skill_code"],match["evidence_text"])).fetchone()[0]
             db.execute("INSERT INTO validation_log(entity_type,entity_key,decision,reviewer_ref,reason) VALUES (?,?,?,?,?)",(entity,str(key),decision,d["reviewer"],d["reason"]))
+            event(db,command,key,{"decision":decision})
         elif command=="curriculum":
             if d.get("verified") is not True:
                 raise PermissionError("Official curriculum verification required")
