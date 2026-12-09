@@ -1,5 +1,5 @@
 """Local single-operator research CLI. Real imports require separate local authorization."""
-import argparse,hashlib,json,os,sqlite3,stat
+import argparse,hashlib,json,os,stat
 from pathlib import Path
 from datetime import datetime,timezone
 from pipelines.database.connection import ROOT,connect
@@ -10,7 +10,6 @@ from pipelines.collection.research_v2 import guarded_reports
 from pipelines.analysis.competency_taxonomy import load_taxonomy,validate_taxonomy
 from pipelines.extraction.rule_engine import propose
 from pipelines.collection.curriculum_import import check as check_curriculum
-from pipelines.analysis.curriculum_mapping import propose as map_curriculum,review as review_mapping
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -27,7 +26,6 @@ def initialize(db):
     validate_taxonomy(taxonomy)
     with db:
         db.executemany("INSERT INTO skills(code,label,category) VALUES (?,?,?)",[(r["code"],r["label"],r["category"]) for r in taxonomy["skills"]])
-        # Audit events share the existing validation log, without changing V2 schema.
     validate_v2(db)
 
 def event(db,kind,key,reason,decision="pending"):
@@ -106,6 +104,20 @@ def execute(db,command,data=None,authorized=False):
                 uid=db.execute("INSERT INTO curriculum_units(programme_code,academic_year,unit_code,title,official_source) VALUES (?,?,?,?,?)",(d["programme"],year,code,title,source)).lastrowid
                 db.executemany("INSERT INTO curriculum_sequences(unit_id,sequence_code,title,official_hours) VALUES (?,?,?,?)",[(uid,*item) for item in items])
             event(db,command,d["programme"],{"hours":totals,"source":d["official_source"]})
+        elif command=="mapping":
+            from pipelines.analysis.programme_registry import require_programme
+            require_programme(d["programme"])
+            row=db.execute("""SELECT s.id,s.title,k.id FROM curriculum_sequences s
+                JOIN curriculum_units u ON u.id=s.unit_id CROSS JOIN skills k
+                WHERE u.programme_code=? AND u.academic_year=? AND u.unit_code=?
+                AND s.sequence_code=? AND k.code=?""",(d["programme"],d["year"],d["unit_code"],d["sequence_code"],d["skill_code"])).fetchone()
+            if not row or not d["evidence_text"].strip() or d["evidence_text"] not in row[1]:
+                raise ValueError("Invalid mapping evidence")
+            decision=d["decision"]
+            if decision not in ("pending","validated","rejected") or not d["reviewer"].strip() or not d["reason"].strip():
+                raise ValueError("Review reference required")
+            db.execute("INSERT INTO curriculum_skills(sequence_id,skill_id,evidence_text,validation_status) VALUES (?,?,?,?) ON CONFLICT(sequence_id,skill_id) DO UPDATE SET evidence_text=excluded.evidence_text,validation_status=excluded.validation_status",(row[0],row[2],d["evidence_text"],decision))
+            db.execute("INSERT INTO validation_log(entity_type,entity_key,decision,reviewer_ref,reason) VALUES ('curriculum_skills',?,?,?,?)",(f"{row[0]}:{row[2]}",decision,d["reviewer"],d["reason"]))
         else:
             raise ValueError("Unknown command")
     return {"ok":True}
@@ -113,7 +125,7 @@ def execute(db,command,data=None,authorized=False):
 def main():
     os.umask(0o077)
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command",choices=["init","status","approve","revoke","import","review","extract","skill-review","curriculum","report","audit","backup"])
+    p.add_argument("command",choices=["init","status","approve","revoke","import","review","extract","skill-review","curriculum","mapping","report","audit","backup"])
     p.add_argument("file",nargs="?",type=Path)
     a=p.parse_args()
     folder=ROOT/"data/database"
@@ -125,8 +137,18 @@ def main():
         fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
         os.close(fd)
         db=connect(path)
-        try: initialize(db)
-        finally: db.close()
+        memory=connect(":memory:")
+        try:
+            initialize(memory)
+            memory.backup(db)
+            validate_v2(db)
+        except Exception:
+            db.close()
+            path.unlink()
+            raise
+        finally:
+            memory.close()
+            db.close()
         print("Initialized isolated research database")
         return
     private(path)
