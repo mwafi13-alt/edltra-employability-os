@@ -19,8 +19,14 @@ def rehearse(db):
 
 def validate_v2(db):
     tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
-    if tables!=EXPECTED|{"permission","ingestion_provenance","market_schema"}:
+    base=EXPECTED|{"permission","ingestion_provenance","market_schema"}
+    if tables not in (base,base|{"operational_audit"}):
         raise RuntimeError("Unexpected tables")
+    if "operational_audit" in tables:
+        columns=[r[1] for r in db.execute("PRAGMA table_info(operational_audit)")]
+        triggers={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='operational_audit'")}
+        if columns!=["id","operation","entity_ref","actor","detail","recorded_at"] or triggers!={"operational_audit_no_update","operational_audit_no_delete"}:
+            raise RuntimeError("Invalid operational audit extension")
     if db.execute("PRAGMA user_version").fetchone()!=(2,) or db.execute("SELECT version FROM market_schema").fetchall()!=[(2,)]:
         raise RuntimeError("Unexpected version")
     if db.execute("PRAGMA foreign_keys").fetchone()!=(1,) or db.execute("PRAGMA foreign_key_check").fetchone() or db.execute("PRAGMA integrity_check").fetchall()!=[("ok",)]:
