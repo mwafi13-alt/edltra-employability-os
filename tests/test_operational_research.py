@@ -2,7 +2,7 @@ import tempfile,unittest
 from pathlib import Path
 from datetime import date
 from pipelines.database.connection import connect
-from pipelines.collection.operational_research import initialize,execute
+from pipelines.collection.operational_research import initialize,execute,copy_new,private
 from pipelines.collection.source_qualification import registry
 
 class OperationalResearchTest(unittest.TestCase):
@@ -56,3 +56,50 @@ class OperationalResearchTest(unittest.TestCase):
             finally:
                 backup.close()
                 restored.close()
+
+    def test_negative_paths_and_recovery(self):
+        import os
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            db=connect(":memory:")
+            try:
+                initialize(db)
+                for command in ("approve","import","review","extract","skill-review","curriculum","mapping"):
+                    with self.assertRaises(PermissionError):
+                        execute(db,command,{},False)
+                    with self.assertRaises(PermissionError):
+                        execute(db,command,{},1)
+                with self.assertRaises(ValueError):
+                    execute(db,"status",[])
+                db.execute("BEGIN")
+                with self.assertRaises(RuntimeError):
+                    execute(db,"status")
+                db.rollback()
+                target=root/"backup.sqlite3"
+                copy_new(db,target)
+                private(target)
+                before=target.read_bytes()
+                with self.assertRaises(FileExistsError):
+                    copy_new(db,target)
+                self.assertEqual(target.read_bytes(),before)
+                link=root/"link.sqlite3"
+                link.symlink_to(target)
+                with self.assertRaises(PermissionError):
+                    private(link)
+                os.chmod(target,0o644)
+                with self.assertRaises(PermissionError):
+                    private(target)
+                os.chmod(target,0o600)
+                backup=connect(target)
+                try:
+                    restored=root/"restored.sqlite3"
+                    copy_new(backup,restored)
+                    recovered=connect(restored)
+                    try:
+                        self.assertEqual(execute(recovered,"status")["skills"],36)
+                    finally:
+                        recovered.close()
+                finally:
+                    backup.close()
+            finally:
+                db.close()
