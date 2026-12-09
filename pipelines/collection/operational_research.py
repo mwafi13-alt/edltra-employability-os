@@ -1,5 +1,5 @@
 """Local single-operator research CLI. Real imports require separate local authorization."""
-import argparse,hashlib,json,os,stat
+import argparse,hashlib,json,os,stat,tempfile
 from pathlib import Path
 from datetime import datetime,timezone
 from pipelines.database.connection import ROOT,connect
@@ -122,10 +122,27 @@ def execute(db,command,data=None,authorized=False):
             raise ValueError("Unknown command")
     return {"ok":True}
 
+def copy_new(source,target):
+    """Publish a validated snapshot without overwriting an existing file."""
+    validate_v2(source)
+    fd,name=tempfile.mkstemp(prefix=".research-",dir=target.parent)
+    os.close(fd)
+    temp=Path(name)
+    try:
+        dest=connect(temp)
+        try:
+            source.backup(dest)
+            validate_v2(dest)
+        finally:
+            dest.close()
+        os.link(temp,target)
+    finally:
+        temp.unlink()
+
 def main():
     os.umask(0o077)
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command",choices=["init","status","approve","revoke","import","review","extract","skill-review","curriculum","mapping","report","audit","backup"])
+    p.add_argument("command",choices=["init","status","approve","revoke","import","review","extract","skill-review","curriculum","mapping","report","audit","backup","restore-check"])
     p.add_argument("file",nargs="?",type=Path)
     a=p.parse_args()
     folder=ROOT/"data/database"
@@ -160,12 +177,23 @@ def main():
             private(dest,True)
             if dest.resolve()!=dest: raise PermissionError("Symlink directory denied")
             target=dest/("research-"+datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")+".sqlite3")
-            fd=os.open(target,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
-            os.close(fd)
-            copy=connect(target)
-            try: db.backup(copy); validate_v2(copy)
-            finally: copy.close()
+            copy_new(db,target)
             result={"backup":str(target)}
+        elif a.command=="restore-check":
+            if not a.file:
+                raise ValueError("Backup path required")
+            dest=ROOT/"backups"
+            private(dest,True)
+            private(a.file)
+            if dest.resolve()!=dest or a.file.resolve().parent!=dest:
+                raise PermissionError("Use local private backup")
+            source=connect(a.file)
+            try:
+                target=dest/("restore-check-"+datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")+".sqlite3")
+                copy_new(source,target)
+                result={"restored_candidate":str(target),"active_database_replaced":False}
+            finally:
+                source.close()
         else:
             data=None
             if a.file:
