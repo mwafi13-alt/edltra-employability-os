@@ -43,6 +43,188 @@
         "Office"
       ],
       "status": "draft"
+    },
+    {
+      "code": "GTL-M02",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "supply_chain",
+      "role": "Assistant logistique",
+      "title": "Réceptionner les marchandises",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "Bon de réception"
+      ],
+      "rubric": [
+        {
+          "skill": "TEC-003",
+          "deliverable": "Bon de réception",
+          "criterion": "Vérifier les quantités reçues et signaler les écarts.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    },
+    {
+      "code": "GTL-M03",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "supply_chain",
+      "role": "Assistant logistique",
+      "title": "Gérer les stocks",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "État de stock"
+      ],
+      "rubric": [
+        {
+          "skill": "TEC-001",
+          "deliverable": "État de stock",
+          "criterion": "Mettre à jour le stock à partir des mouvements.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    },
+    {
+      "code": "GTL-M04",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "supply_chain",
+      "role": "Assistant logistique",
+      "title": "Préparer une commande",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "Bon de préparation"
+      ],
+      "rubric": [
+        {
+          "skill": "TEC-004",
+          "deliverable": "Bon de préparation",
+          "criterion": "Vérifier les références et quantités préparées.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    },
+    {
+      "code": "GTL-M05",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "supply_chain",
+      "role": "Assistant logistique",
+      "title": "Organiser le transport",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "Plan de transport"
+      ],
+      "rubric": [
+        {
+          "skill": "TEC-008",
+          "deliverable": "Plan de transport",
+          "criterion": "Justifier un itinéraire et un planning.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    },
+    {
+      "code": "GTL-M06",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "customs",
+      "role": "Assistant logistique",
+      "title": "Préparer les documents douaniers",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "Dossier douanier"
+      ],
+      "rubric": [
+        {
+          "skill": "REG-001",
+          "deliverable": "Dossier douanier",
+          "criterion": "Identifier les documents nécessaires dans le scénario fictif.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    },
+    {
+      "code": "GTL-M07",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "supply_chain",
+      "role": "Assistant logistique",
+      "title": "Expédier les marchandises",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "Bon de livraison"
+      ],
+      "rubric": [
+        {
+          "skill": "TEC-005",
+          "deliverable": "Bon de livraison",
+          "criterion": "Contrôler la concordance commande et expédition.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
+    },
+    {
+      "code": "GTL-M08",
+      "programme": "TS_GTL",
+      "year": 1,
+      "department": "business_intelligence",
+      "role": "Assistant logistique",
+      "title": "Analyser la performance",
+      "scenario": "Traiter une opération fictive à partir des documents de la mission précédente.",
+      "hours": 4,
+      "deliverables": [
+        "Tableau de bord KPI"
+      ],
+      "rubric": [
+        {
+          "skill": "MGT-002",
+          "deliverable": "Tableau de bord KPI",
+          "criterion": "Calculer et expliquer les indicateurs à partir des données simulées.",
+          "target_level": 2
+        }
+      ],
+      "tools": [
+        "ILIAS",
+        "Office"
+      ],
+      "status": "draft"
     }
   ]
 }
